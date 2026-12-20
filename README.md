@@ -57,3 +57,5 @@ MPAY 传入人民币分。插件使用 [Frankfurter 的 ECB 参考汇率](https:
 MPAY_ROOT=/absolute/path/to/mpay-v1 sh tests/check.sh
 cd ui && npm ci --ignore-scripts && npm test && npm run build
 ```
+
+Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
