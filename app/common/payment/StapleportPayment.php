@@ -20,7 +20,7 @@ final class StapleportPayment extends BasePayment implements PaymentInterface
     protected array $paymentInfo = [
         'code'=>'stapleport',
         'name'=>'Stapleport Collect',
-        'version'=>'0.1.1',
+        'version'=>'0.1.2',
         'pay_types'=>['sp_collect'],
         'description'=>'人民币计价。测试模式只演示，不发货。正式模式仅接受 BSC USDT。',
         'config_schema'=>[[
