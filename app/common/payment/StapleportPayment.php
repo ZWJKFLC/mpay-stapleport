@@ -20,7 +20,7 @@ final class StapleportPayment extends BasePayment implements PaymentInterface
     protected array $paymentInfo = [
         'code'=>'stapleport',
         'name'=>'Stapleport Collect',
-        'version'=>'0.1.0',
+        'version'=>'0.1.1',
         'pay_types'=>['sp_collect'],
         'description'=>'人民币计价。测试模式只演示，不发货。正式模式仅接受 BSC USDT。',
         'config_schema'=>[[
@@ -55,7 +55,7 @@ final class StapleportPayment extends BasePayment implements PaymentInterface
             }
             $row = $store->order([
                 'transactionId'=>$order->payNo, 'currency'=>'CNY', 'total'=>Money::format($order->orderAmount),
-                'channel'=>$order->channelId, 'deadline'=>$deadline, 'cents'=>$order->orderAmount
+                'biz'=>$order->bizNo, 'channel'=>$order->channelId, 'deadline'=>$deadline, 'cents'=>$order->orderAmount
             ], null);
         } catch (\Throwable) {
             throw new PaymentUncertainException('请核对收款配置、汇率和原支付单，勿重复支付');

@@ -6,3 +6,4 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp -R "$here/app" "$here/tests" "$tmp/"
 php "$tmp/tests/run.php"
+php "$tmp/tests/collect.php"

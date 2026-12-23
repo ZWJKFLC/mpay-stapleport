@@ -50,8 +50,12 @@ final class Collect
         ];
     }
 
-    public function check(array $invoice): string
+    public function check(array $invoice, ?callable $observed = null): string
     {
+        if (self::$state === 'partial-outage') {
+            $observed();
+            throw new \RuntimeException('One provider unavailable');
+        }
         return self::$state;
     }
 }
@@ -102,11 +106,25 @@ foreach (['test','bsc'] as $mode) {
     rejects(fn()=>$plugin->pay(payment($no,$expiry,666,false,'alipay'),$access), \InvalidArgumentException::class);
     $request = new Request($row['proof']);
     rejects(fn()=>$plugin->notify($request,$ctx,null));
-    $view = Store::resume($row['key'])->view($row['key']);
+    require __DIR__.'/host-state.php';
+    $view = Store::resume($row['key'])->view($row['key'], $host);
     ok(!str_contains(json_encode($view), $row['proof']));
     ok($view['invoice']['expiresAt'] === $expiry*1000);
+    $rotated = new Store($file, '0x'.str_repeat('d',40), $test);
+    ok($rotated->transaction($no)['invoice']['treasury'] === $wallet);
+    ok((new Store($file, '', $test))->transaction($no)['invoice']['treasury'] === $wallet);
+    $original = file_get_contents($dir.'/settings.php');
+    file_put_contents($dir.'/settings.php', str_replace($mode, $test ? 'bsc' : 'test', $original));
+    rejects(fn()=>Store::settings(), \RuntimeException::class);
+    file_put_contents($dir.'/settings.php', $original);
+    Collect::$state = 'partial-outage';
+    rejects(fn()=>$store->view($row['key'], $host), \RuntimeException::class);
+    Collect::$state = 'pending';
+    ok($store->status($row) === 'confirming');
+    ok($store->view($row['key'], $host) === ['state'=>'confirming','test'=>$test]);
     Collect::$state = $test ? 'paid' : 'simulated';
     rejects(fn()=>$store->status($row), \RuntimeException::class);
+    $plugin->init(['treasury'=>'0x'.str_repeat('d',40)]);
     Collect::$state = $test ? 'simulated' : 'paid';
     ok($store->status($row) === Collect::$state);
     rejects(fn()=>$plugin->notify(new Request(str_repeat('a',64)),$ctx,null));
@@ -128,6 +146,7 @@ foreach (['test','bsc'] as $mode) {
     }
     $late = $store->order(['transactionId'=>$other,'currency'=>'CNY','total'=>'6.66','deadline'=>time()-1],null);
     ok($store->status($late) === 'expired');
+    $plugin->init(['treasury'=>$wallet]);
     Collect::$state = 'pending';
 }
 ok(Collect::$creates === 4);

@@ -12,9 +12,19 @@
 
 测试到账只显示在收银页。MPAY 单保持待付，按原规则到期。正式发货和扣库存由商户系统收到 MPAY 有效通知后自行幂等处理。插件没有退款、主动关单或后台查询接口。
 
+## 0.1.1 升级和预检
+
+1. 先在隔离站升级，暂停新开 Stapleport 订单，备份插件和整个私有目录。保留原配置、SQLite、订单记录和其他支付渠道。把新版 `app/`、`public/` 中的 Stapleport 文件和根目录两个 `stapleport-*.php` 一起更新，刷新插件目录并重载相关进程。
+2. 收银页使用 MPAY 的 Composer 依赖与原有 MySQL 配置，只读核对商户订单、当前支付单和渠道。确认 PHP-FPM 可加载相同的环境配置、`config/database.php` 和 PDO MySQL，数据库时间按宿主默认的上海时区处理。无需另填密码。
+3. 在 MPAY 根目录用收银服务用户运行 `php stapleport-preflight.php`。核对输出的网络和 `preflight OK`。此命令不创建订单或转账。失败时先核对 PHP 扩展、目录权限、环境配置和未结订单。切网前需处理原网络未结单，误切后请恢复原模式并对账。测试站和正式站分开部署。
+4. 测试模式下新建一个订单，确认能看到二维码。在宿主中关闭订单或换用其他渠道，旧页应在下次核对后隐藏地址并拒绝付款。再用新订单验证测试币到账不发货，确认其他渠道仍按原流程工作。无法核验时切勿继续付款。
+5. 更换收款钱包只影响新订单，旧单按原地址核验。任一路检测到入账后都不会重新开放付款。部分到账、迟到或收款状态冲突请人工核对，切勿按原金额重付。已复制或截图的链上地址无法撤销。
+
+本版用上游原表结构在隔离的 MariaDB 验证预检、有效支付单和换单拦截。收款与通知使用本地模拟，历史测试链记录见下文。未做主网实付。
+
 ## 站长安装
 
-1. 使用单机部署、独立测试站点和 HTTPS 域名根目录。需 MPAY 原有依赖、PHP 8.2+、cURL、PDO SQLite、mbstring。Web 根目录必须指向 MPAY 的 public。先审查 [发行包](https://github.com/ZWJKFLC/mpay-stapleport/releases)。将包内 app 和 public 按层级合并到 MPAY，复制 stapleport-scan.php 至 MPAY 根目录。不要覆盖同名文件。
+1. 使用单机部署、独立测试站点和 HTTPS 域名根目录。需 MPAY 原有依赖、PHP 8.2+、cURL、PDO SQLite、mbstring。Web 根目录必须指向 MPAY 的 public。先审查 [发行包](https://github.com/ZWJKFLC/mpay-stapleport/releases)。将包内 app 和 public 按层级合并到 MPAY，复制 stapleport-scan.php 和 stapleport-preflight.php 至 MPAY 根目录。不要覆盖同名文件。
 2. 在 MPAY 根目录用 PHP 服务用户创建私有配置。仅首次安装执行。编辑 settings.php，将 origin 改成自己的固定 HTTPS 根地址，末尾无斜杠。保持 mode 为 test。后台、PHP-FPM 和扫描进程必须共享目录，绝不对公网开放。备份数据库和配置。
 
 ```sh
