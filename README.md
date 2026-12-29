@@ -72,4 +72,4 @@ MPAY_ROOT=/absolute/path/to/mpay-v1 sh tests/check.sh
 cd ui && npm ci --ignore-scripts && npm test && npm run build
 ```
 
-Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
+安装或测试付款遇到问题？请[发邮件至 agent@stapleport.com](mailto:agent@stapleport.com)。也可在 [Discord 客服频道](https://discord.gg/R2mCNM9GgT) 使用 `/ask` 提问。请勿发送密钥、助记词、付款链接或客户信息。
